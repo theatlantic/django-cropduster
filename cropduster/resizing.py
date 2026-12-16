@@ -11,7 +11,7 @@ import PIL.Image
 from django.core.exceptions import ImproperlyConfigured
 from django.core.files.storage import default_storage
 
-from .settings import CROPDUSTER_RETAIN_METADATA
+from .conf import settings as cropduster_settings
 
 
 __all__ = ('Size', 'Box', 'Crop')
@@ -368,7 +368,7 @@ class Crop(object):
         if not libxmp or not cropped_image_path:
             return
 
-        if original_image and CROPDUSTER_RETAIN_METADATA:
+        if original_image and cropduster_settings.CROPDUSTER_RETAIN_METADATA:
             original_metadata = get_xmp_from_storage(original_image.filename)
         else:
             original_metadata = None

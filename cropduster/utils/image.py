@@ -10,8 +10,7 @@ from PIL import ImageFile, JpegImagePlugin
 
 from django.core.files.storage import default_storage
 
-from cropduster.settings import (
-    get_jpeg_quality, JPEG_SAVE_ICC_SUPPORTED, CROPDUSTER_GIFSICLE_PATH)
+from cropduster.conf import settings as cropduster_settings
 
 from .gifsicle import GifsicleImage
 
@@ -119,7 +118,7 @@ def is_animated_gif(im):
 
 
 def has_animated_gif_support():
-    return bool(CROPDUSTER_GIFSICLE_PATH)
+    return bool(cropduster_settings.CROPDUSTER_GIFSICLE_PATH)
 
 
 def process_image(im, save_filename=None, callback=lambda i: i, nq=0, save_params=None):
@@ -127,7 +126,7 @@ def process_image(im, save_filename=None, callback=lambda i: i, nq=0, save_param
     images = [im]
 
     if is_animated:
-        if not CROPDUSTER_GIFSICLE_PATH:
+        if not has_animated_gif_support():
             warnings.warn(
                 "This server does not have animated gif support; your uploaded image "
                 "has been made static.")
@@ -142,8 +141,9 @@ def process_image(im, save_filename=None, callback=lambda i: i, nq=0, save_param
     if save_filename:
         save_params = save_params or {}
         if im.format == 'JPEG':
-            save_params.setdefault('quality', get_jpeg_quality(new_images[0].size[0], new_images[0].size[1]))
-        if im.format in ('JPEG', 'PNG') and JPEG_SAVE_ICC_SUPPORTED:
+            save_params.setdefault('quality', cropduster_settings.get_jpeg_quality(
+                new_images[0].size[0], new_images[0].size[1]))
+        if im.format in ('JPEG', 'PNG') and cropduster_settings.JPEG_SAVE_ICC_SUPPORTED:
             save_params.setdefault('icc_profile', im.info.get('icc_profile'))
         img = new_images[0]
         buf = BytesIO()

@@ -115,11 +115,6 @@ DEFAULT_AUTO_FIELD = "django.db.models.AutoField"
 
 CROPDUSTER_CREATE_THUMBS = True
 
-# Cropduster presents its reverse Thumb foreign key through a ManyToMany
-# field API, and Django's admin.E013 check misclassifies it as a
-# through-model M2M.
-SILENCED_SYSTEM_CHECKS = ["admin.E013"]
-
 # DJANGO_LOG_LEVEL sets the level of Django's loggers, including the
 # django.server line runserver writes to stderr for every request (which the
 # beta log pipeline tags as an error). WARNING only logs 4xx and 5xx requests.
