@@ -64,6 +64,7 @@ import json as stdlib_json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 
@@ -72,11 +73,11 @@ import tempfile
 # Provenance
 # ---------------------------------------------------------------------------
 
-#: Source of the ``response`` object in every fixture.
+#: Source of the ``response`` object in every committed fixture.
 #:
-#: These values are fixed rather than read from the running tree because the
-#: tree this script runs against is not the one that produced the 4.15
-#: responses.
+#: The 4.15 responses were not produced by any tree this script can run
+#: against, so captures are stamped with :func:`running_source` instead, and
+#: the provenance test fails for a fixture re-recorded with ``--force``.
 RESPONSE_SOURCE = {
     "cropduster_version": "4.15.0",
     "git_rev": "32167545c4ff386e2bfcca805fe9c78ffcb778cb",
@@ -90,6 +91,29 @@ REQUEST_SOURCE = (
     "Not recorded from 4.15.0: the 5.0 dialog's own POST, built by "
     "tests/data/legacy_wire/record.py from the dialog config the client reads, "
     "and frozen beside the response it was answered with.")
+
+
+def _git(*args):
+    try:
+        return subprocess.check_output(
+            ("git",) + args, cwd=DATA_DIR, text=True,
+            stderr=subprocess.DEVNULL).strip()
+    except (OSError, subprocess.CalledProcessError):
+        return None
+
+
+def running_source():
+    """Provenance of responses captured from the tree this script runs in."""
+    import cropduster
+    import django
+
+    return {
+        "cropduster_version": cropduster.__version__,
+        "git_rev": _git("rev-parse", "HEAD"),
+        "git_ref": _git("rev-parse", "--abbrev-ref", "HEAD"),
+        "django_version": django.get_version(),
+        "settings_module": os.environ.get("DJANGO_SETTINGS_MODULE"),
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -354,6 +378,7 @@ class Recorder(object):
 
     def __init__(self, out_dir):
         self.out_dir = out_dir
+        self.response_source = running_source()
         self.fixtures = {}
         self._media_root = None
 
@@ -403,7 +428,7 @@ class Recorder(object):
             "scenario": name,
             "description": description,
             "source": {
-                "response": dict(RESPONSE_SOURCE),
+                "response": dict(self.response_source),
                 "request": REQUEST_SOURCE,
             },
             "request": {
@@ -795,7 +820,7 @@ def main():
     parser.add_argument(
         "--force", action="store_true",
         help="overwrite fixtures that are already there, replacing 4.15.0's "
-             "recorded responses with this tree's")
+             "recorded responses and provenance with this tree's")
     args = parser.parse_args()
 
     out_dir = os.path.abspath(args.out)
