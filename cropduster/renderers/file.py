@@ -3,7 +3,7 @@
 import time
 from urllib.parse import urlsplit
 
-from cropduster.renderers import BaseRenderer
+from cropduster.renderers import BaseRenderer, _density_suffix
 
 
 #: ``?mod=<mktime>``, the format ``Thumb.cache_safe_url`` has always emitted.
@@ -129,7 +129,7 @@ class FileRenderer(BaseRenderer):
         # primary keys because every unsaved thumb has a None primary key.
         siblings = [t for t in thumbs if t is not thumb]
 
-        by_name = "%s@%sx" % (thumb.name, multiplier)
+        by_name = "%s@%s" % (thumb.name, _density_suffix(multiplier))
         for sibling in siblings:
             if sibling.name == by_name:
                 return sibling

@@ -605,8 +605,6 @@ class Image(models.Model):
 
         if cropduster_settings.CROPDUSTER_CREATE_THUMBS:
             thumb_image = thumb_crop.create_image(thumb_path, width=thumb.width, height=thumb.height)
-
-        if cropduster_settings.CROPDUSTER_CREATE_THUMBS:
             thumb_image.crop.add_xmp_to_crop(thumb_path, size, original_image=image)
 
         if commit:
