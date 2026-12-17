@@ -1,5 +1,3 @@
-from __future__ import division
-
 from io import BytesIO
 import os
 import warnings
@@ -8,11 +6,10 @@ import math
 import PIL.Image
 from PIL import ImageFile, JpegImagePlugin
 
-from django.core.files.storage import default_storage
-
 from cropduster.conf import settings as cropduster_settings
 
 from .gifsicle import GifsicleImage
+from .storage import get_image_storage
 
 
 __all__ = (
@@ -121,7 +118,9 @@ def has_animated_gif_support():
     return bool(cropduster_settings.CROPDUSTER_GIFSICLE_PATH)
 
 
-def process_image(im, save_filename=None, callback=lambda i: i, nq=0, save_params=None):
+def process_image(im, save_filename=None, callback=lambda i: i, nq=0, save_params=None,
+                  storage=None):
+    storage = storage or get_image_storage()
     is_animated = is_animated_gif(im)
     images = [im]
 
@@ -131,7 +130,7 @@ def process_image(im, save_filename=None, callback=lambda i: i, nq=0, save_param
                 "This server does not have animated gif support; your uploaded image "
                 "has been made static.")
         else:
-            images = [GifsicleImage(im)]
+            images = [GifsicleImage(im, storage=storage)]
 
     new_images = [callback(i) for i in images]
 
@@ -148,9 +147,9 @@ def process_image(im, save_filename=None, callback=lambda i: i, nq=0, save_param
         img = new_images[0]
         buf = BytesIO()
         img.save(buf, format=im.format, **save_params)
-        with default_storage.open(save_filename, 'wb') as f:
+        with storage.open(save_filename, 'wb') as f:
             f.write(buf.getvalue())
-        with default_storage.open(save_filename, mode='rb') as f:
+        with storage.open(save_filename, mode='rb') as f:
             content = f.read()
             pil_image = PIL.Image.open(BytesIO(content))
         pil_image.filename = save_filename
